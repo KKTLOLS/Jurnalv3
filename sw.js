@@ -1,4 +1,4 @@
-const CACHE_NAME = "jurnal-barber-v2";
+const CACHE_NAME = "jurnal-barber-v3";
 const APP_SHELL = ["./","./index.html","./styles.css","./app.js","./manifest.json",
   "./icons/icon-192.png","./icons/icon-512.png","./icons/apple-touch-icon.png"];
 

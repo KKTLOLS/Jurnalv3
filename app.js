@@ -125,6 +125,52 @@ function monthLabel(key) {
   return names[m - 1] + " " + y;
 }
 
+let istoricDay = null; // "YYYY-MM-DD" sau null (= toată luna)
+
+function renderCalendar(monthCuts) {
+  const grid = document.getElementById("calGrid");
+  grid.innerHTML = "";
+  const [y, m] = istoricMonth.split("-").map(Number);
+  const offset = (new Date(y, m - 1, 1).getDay() + 6) % 7; // luni = 0
+  const daysInMonth = new Date(y, m, 0).getDate();
+  const withCuts = new Set(monthCuts.map(c => c.date));
+  const today = todayISO();
+
+  for (let i = 0; i < offset; i++) {
+    const b = document.createElement("button");
+    b.className = "cal-day empty"; b.disabled = true;
+    grid.appendChild(b);
+  }
+  for (let d = 1; d <= daysInMonth; d++) {
+    const iso = istoricMonth + "-" + pad(d);
+    const b = document.createElement("button");
+    b.className = "cal-day";
+    if (iso === today) b.classList.add("today");
+    if (iso === istoricDay) b.classList.add("selected");
+    if (iso > today) { b.classList.add("future"); b.disabled = true; }
+    b.innerHTML = `<span>${d}</span><span class="cal-dot ${withCuts.has(iso) ? "" : "none"}"></span>`;
+    b.addEventListener("click", () => {
+      istoricDay = (istoricDay === iso) ? null : iso;
+      renderIstoric();
+    });
+    grid.appendChild(b);
+  }
+}
+
+function summaryHtml(label, cuts) {
+  let sv = 0, tp = 0, mi = 0, bo = 0;
+  cuts.forEach(c => { sv += c.price; tp += c.tips; mi += c.mine; bo += c.boss; });
+  return `
+    <div class="summary-hero" style="grid-column: 1 / -1; margin-bottom: 4px;">
+      <span class="summary-hero-label">${label}</span>
+      <span class="summary-hero-value">${money(mi)}</span>
+    </div>
+    <div class="summary-item"><span class="summary-item-label">Tunsuri (${cuts.length})</span><span class="summary-item-value">${money(sv)}</span></div>
+    <div class="summary-item"><span class="summary-item-label">Tips</span><span class="summary-item-value">${money(tp)}</span></div>
+    <div class="summary-item"><span class="summary-item-label">Total</span><span class="summary-item-value">${money(sv + tp)}</span></div>
+    <div class="summary-item"><span class="summary-item-label">Șef</span><span class="summary-item-value">${money(bo)}</span></div>`;
+}
+
 function renderIstoric() {
   const container = document.getElementById("istoricList");
   const empty = document.getElementById("emptyIstoric");
@@ -132,31 +178,32 @@ function renderIstoric() {
   document.getElementById("monthLabel").textContent = monthLabel(istoricMonth);
   document.getElementById("monthNext").disabled = istoricMonth >= currentMonthKey();
 
+  // ziua selectată trebuie să fie din luna afișată
+  if (istoricDay && !istoricDay.startsWith(istoricMonth)) istoricDay = null;
+
   const monthCuts = DATA.cuts.filter(c => c.date.startsWith(istoricMonth));
-  let sv = 0, tp = 0, mi = 0, bo = 0;
-  monthCuts.forEach(c => { sv += c.price; tp += c.tips; mi += c.mine; bo += c.boss; });
+  renderCalendar(monthCuts);
 
-  document.getElementById("monthSummary").innerHTML = `
-    <div class="summary-hero" style="grid-column: 1 / -1; margin-bottom: 4px;">
-      <span class="summary-hero-label">Al tău în ${monthLabel(istoricMonth)}</span>
-      <span class="summary-hero-value">${money(mi)}</span>
-    </div>
-    <div class="summary-item"><span class="summary-item-label">Tunsuri (${monthCuts.length})</span><span class="summary-item-value">${money(sv)}</span></div>
-    <div class="summary-item"><span class="summary-item-label">Tips</span><span class="summary-item-value">${money(tp)}</span></div>
-    <div class="summary-item"><span class="summary-item-label">Total</span><span class="summary-item-value">${money(sv + tp)}</span></div>
-    <div class="summary-item"><span class="summary-item-label">Șef</span><span class="summary-item-value">${money(bo)}</span></div>`;
+  const shown = istoricDay ? monthCuts.filter(c => c.date === istoricDay) : monthCuts;
+  const label = istoricDay
+    ? "Al tău · " + isoToLabel(istoricDay)
+    : "Al tău în " + monthLabel(istoricMonth);
+  document.getElementById("monthSummary").innerHTML = summaryHtml(label, shown);
 
-  empty.hidden = monthCuts.length > 0;
-  if (monthCuts.length === 0) return;
+  empty.textContent = istoricDay ? "Niciun tuns în această zi." : "Niciun tuns înregistrat în această lună.";
+  empty.hidden = shown.length > 0;
+  if (shown.length === 0) return;
 
   const byDate = {};
-  monthCuts.forEach(c => (byDate[c.date] = byDate[c.date] || []).push(c));
+  shown.forEach(c => (byDate[c.date] = byDate[c.date] || []).push(c));
   Object.keys(byDate).sort((a, b) => b.localeCompare(a)).forEach(iso => {
     const cuts = byDate[iso].sort((a, b) => b.createdAt - a.createdAt);
     const dayMine = cuts.reduce((s, c) => s + c.mine, 0);
     const group = document.createElement("div");
     group.className = "day-group";
-    group.innerHTML = `<div class="day-header"><span class="day-header-date">${isoToLabel(iso)}</span><span class="day-header-total">Tu: ${money(dayMine)}</span></div>`;
+    if (!istoricDay) {
+      group.innerHTML = `<div class="day-header"><span class="day-header-date">${isoToLabel(iso)}</span><span class="day-header-total">Tu: ${money(dayMine)}</span></div>`;
+    }
     const wrap = document.createElement("div");
     wrap.className = "cuts-list";
     cuts.forEach(c => wrap.appendChild(cutRow(c)));
@@ -314,9 +361,9 @@ document.addEventListener("DOMContentLoaded", () => {
   renderHome();
   document.querySelectorAll(".tab-btn").forEach(b => b.addEventListener("click", () => switchTab(b.dataset.tab)));
 
-  document.getElementById("monthPrev").addEventListener("click", () => { istoricMonth = shiftMonth(istoricMonth, -1); renderIstoric(); });
+  document.getElementById("monthPrev").addEventListener("click", () => { istoricMonth = shiftMonth(istoricMonth, -1); istoricDay = null; renderIstoric(); });
   document.getElementById("monthNext").addEventListener("click", () => {
-    if (istoricMonth < currentMonthKey()) { istoricMonth = shiftMonth(istoricMonth, 1); renderIstoric(); }
+    if (istoricMonth < currentMonthKey()) { istoricMonth = shiftMonth(istoricMonth, 1); istoricDay = null; renderIstoric(); }
   });
 
   document.getElementById("sheetPrice").addEventListener("input", updateSheetPreview);
