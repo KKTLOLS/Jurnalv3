@@ -1,267 +1,161 @@
 <!DOCTYPE html>
 <html lang="ro">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <title>Jurnal Barber</title>
-
-<!-- iOS / PWA -->
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Jurnal">
-<meta name="format-detection" content="telephone=no">
-<meta name="theme-color" content="#edeff2" id="themeColor">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="theme-color" content="#16181A">
 <link rel="manifest" href="manifest.json">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="icon" type="image/png" href="icon-192.png">
-
-<!-- Aplică tema salvată înainte de desenare (evită clipirea alb/negru) -->
-<script>
-(function () {
-  try {
-    var t = localStorage.getItem('jb-theme') || 'system';
-    document.documentElement.setAttribute('data-theme', t);
-  } catch (e) {
-    document.documentElement.setAttribute('data-theme', 'system');
-  }
-})();
-</script>
-
-<link rel="stylesheet" href="style.css">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="styles.css">
 </head>
 <body>
+<div id="app">
 
-<main id="app">
+  <header class="topbar">
+    <div class="topbar-title" id="topbarTitle">Azi</div>
+    <div class="topbar-date" id="topbarDate"></div>
+  </header>
 
-  <!-- ============ ACASĂ ============ -->
-  <section class="screen" id="screen-home" data-screen="home">
-    <header class="page-head">
-      <h1>Azi</h1>
-      <p class="page-sub" id="homeDate"></p>
-    </header>
+  <main id="screen-azi" class="screen">
+    <section class="summary-card">
+      <div class="summary-hero">
+        <span class="summary-hero-label">Al tău azi</span>
+        <span class="summary-hero-value" id="sumMineToday">0 lei</span>
+      </div>
+      <div class="summary-grid">
+        <div class="summary-item"><span class="summary-item-label">Tunsuri</span><span class="summary-item-value" id="sumServicesToday">0 lei</span></div>
+        <div class="summary-item"><span class="summary-item-label">Tips</span><span class="summary-item-value" id="sumTipsToday">0 lei</span></div>
+        <div class="summary-item"><span class="summary-item-label">Total</span><span class="summary-item-value" id="sumTotalToday">0 lei</span></div>
+        <div class="summary-item"><span class="summary-item-label">Șef</span><span class="summary-item-value" id="sumBossToday">0 lei</span></div>
+      </div>
+    </section>
 
-    <div class="hero" id="homeSummary"></div>
+    <section class="quickadd">
+      <div class="section-label">Adaugă tuns</div>
+      <div class="quickadd-grid" id="quickAddGrid"></div>
+    </section>
 
-    <h2 class="section-title">Adaugă un tuns</h2>
-    <div class="quick-grid" id="quickGrid"></div>
+    <section class="cuts-list-section">
+      <div class="section-label">Tunsurile de azi</div>
+      <div id="cutsListToday" class="cuts-list">
+        <div class="empty-state" id="emptyToday">Niciun tuns înregistrat încă azi.</div>
+      </div>
+    </section>
+  </main>
 
-    <h2 class="section-title">Tunsurile de azi</h2>
-    <div id="homeList"></div>
-  </section>
-
-  <!-- ============ CALENDAR ============ -->
-  <section class="screen" id="screen-calendar" data-screen="calendar" hidden>
-    <header class="page-head">
-      <h1>Calendar</h1>
-    </header>
-
-    <div class="cal-nav">
-      <button class="icon-btn" data-action="cal-prev" aria-label="Luna precedentă">
-        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
-      </button>
-      <div class="cal-title" id="calTitle"></div>
-      <button class="icon-btn" data-action="cal-next" aria-label="Luna următoare">
-        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>
-      </button>
+  <main id="screen-istoric" class="screen" hidden>
+    <div class="month-nav">
+      <button class="month-nav-btn" id="monthPrev" aria-label="Luna anterioară">‹</button>
+      <div class="month-nav-label" id="monthLabel"></div>
+      <button class="month-nav-btn" id="monthNext" aria-label="Luna următoare">›</button>
     </div>
+    <div class="month-summary" id="monthSummary"></div>
+    <section class="cuts-list-section">
+      <div id="istoricList"></div>
+      <div class="empty-state" id="emptyIstoric" hidden>Niciun tuns înregistrat în această lună.</div>
+    </section>
+  </main>
 
-    <div class="cal-weekdays">
-      <span>L</span><span>Ma</span><span>Mi</span><span>J</span><span>V</span><span>S</span><span>D</span>
+  <main id="screen-profil" class="screen" hidden>
+    <section class="profil-block">
+      <div class="section-label">Serviciile tale</div>
+      <div id="servicesList" class="services-list"></div>
+      <button class="btn btn-ghost btn-block" id="btnAddService">+ Adaugă serviciu</button>
+    </section>
+
+    <section class="profil-block">
+      <div class="section-label">Împărțirea cu șeful</div>
+      <div class="field-row"><label for="cfgThreshold">Prag (lei)</label>
+        <input type="number" inputmode="numeric" id="cfgThreshold" class="field-input"></div>
+      <div class="field-row"><label for="cfgKeepUnder">Cât păstrezi sub prag (lei)</label>
+        <input type="number" inputmode="numeric" id="cfgKeepUnder" class="field-input"></div>
+      <div class="field-row"><label for="cfgPercentOver">Procent peste prag (%)</label>
+        <input type="number" inputmode="numeric" id="cfgPercentOver" class="field-input"></div>
+      <div class="field-row"><label for="cfgTipsPercent">Tips — procent la tine (%)</label>
+        <input type="number" inputmode="numeric" id="cfgTipsPercent" class="field-input"></div>
+      <p class="rule-preview" id="rulePreview"></p>
+    </section>
+
+    <section class="profil-block">
+      <div class="section-label">Date</div>
+      <button class="btn btn-ghost btn-block" id="btnExport">Exportă datele (backup)</button>
+      <button class="btn btn-ghost btn-block" id="btnImport">Importă datele</button>
+      <input type="file" id="importFile" accept="application/json" hidden>
+      <button class="btn btn-danger btn-block" id="btnReset">Șterge toate datele</button>
+    </section>
+
+    <p class="app-version">Jurnal Barber · funcționează offline · datele rămân pe acest telefon</p>
+  </main>
+
+  <nav class="tabbar">
+    <button class="tab-btn active" data-tab="azi"><span class="tab-icon">●</span><span>Azi</span></button>
+    <button class="tab-btn" data-tab="istoric"><span class="tab-icon">≡</span><span>Istoric</span></button>
+    <button class="tab-btn" data-tab="profil"><span class="tab-icon">✎</span><span>Profil</span></button>
+  </nav>
+</div>
+
+<div id="sheetOverlay" class="sheet-overlay" hidden>
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-row sheet-row-name">
+      <input type="text" id="sheetServiceName" class="sheet-name-input" placeholder="Serviciu">
     </div>
-    <div class="cal-grid" id="calGrid"></div>
-    <div class="cal-foot" id="calFoot"></div>
-  </section>
-
-  <!-- ============ ISTORIC ============ -->
-  <section class="screen" id="screen-history" data-screen="history" hidden>
-    <header class="page-head">
-      <h1>Istoric</h1>
-    </header>
-
-    <div id="statsBox"></div>
-
-    <h2 class="section-title">Zile lucrate</h2>
-    <div id="historyList"></div>
-  </section>
-
-  <!-- ============ PROFIL ============ -->
-  <section class="screen" id="screen-profile" data-screen="profile" hidden>
-    <header class="page-head">
-      <h1>Profil</h1>
-    </header>
-
-    <h2 class="section-title">Servicii</h2>
-    <div class="group" id="serviceList"></div>
-    <button class="btn btn-soft btn-block" data-action="add-service">+ Adaugă serviciu</button>
-
-    <h2 class="section-title">Împărțirea cu șeful</h2>
-    <div class="group form-group">
-      <label class="field-row">
-        <span class="field-label">Prag pe suma zilei (lei)</span>
-        <input id="ruleThreshold" data-rule="threshold" type="text" inputmode="decimal" autocomplete="off">
-      </label>
-      <label class="field-row">
-        <span class="field-label">Cât păstrez sub prag (lei)</span>
-        <input id="ruleKeepBelow" data-rule="keepBelow" type="text" inputmode="decimal" autocomplete="off">
-      </label>
-      <label class="field-row">
-        <span class="field-label">Procentul meu peste prag (%)</span>
-        <input id="rulePctAbove" data-rule="pctAbove" type="text" inputmode="decimal" autocomplete="off">
-      </label>
-      <label class="field-row">
-        <span class="field-label">Tips-ul care rămâne la mine (%)</span>
-        <input id="ruleTipsPct" data-rule="tipsPct" type="text" inputmode="decimal" autocomplete="off">
-      </label>
+    <div class="sheet-row">
+      <label>Preț (lei)</label>
+      <div class="sheet-price-row">
+        <button class="stepper" id="priceMinus">–</button>
+        <input type="number" inputmode="numeric" id="sheetPrice" class="sheet-price-input" value="0">
+        <button class="stepper" id="pricePlus">+</button>
+      </div>
     </div>
-    <p class="help" id="ruleHelp"></p>
-
-    <h2 class="section-title">Temă</h2>
-    <div class="segmented" id="themeSeg" role="radiogroup" aria-label="Temă">
-      <button data-action="theme" data-val="light" role="radio">Luminos</button>
-      <button data-action="theme" data-val="dark" role="radio">Întunecat</button>
-      <button data-action="theme" data-val="system" role="radio">Sistem</button>
+    <div class="sheet-row">
+      <label>Tips (lei)</label>
+      <div class="tip-chip-row" id="tipChips">
+        <button class="chip" data-tip="0">0</button>
+        <button class="chip" data-tip="10">10</button>
+        <button class="chip" data-tip="20">20</button>
+        <button class="chip" data-tip="30">30</button>
+        <button class="chip" data-tip="50">50</button>
+      </div>
+      <input type="number" inputmode="numeric" id="sheetTips" class="field-input" value="0">
     </div>
-
-    <h2 class="section-title">Backup</h2>
-    <div class="btn-row">
-      <button class="btn btn-soft" data-action="export">Exportă datele</button>
-      <button class="btn btn-soft" data-action="import">Importă date</button>
+    <div class="sheet-split-preview">
+      <div class="split-row"><span>Total client</span><span id="previewTotal">0 lei</span></div>
+      <div class="split-row split-row-mine"><span>Tu</span><span id="previewMine">0 lei</span></div>
+      <div class="split-row"><span>Șef</span><span id="previewBoss">0 lei</span></div>
     </div>
-    <input type="file" id="importFile" class="sr-only" accept=".json,application/json" tabindex="-1" aria-hidden="true">
-    <p class="help" id="backupHelp"></p>
-
-    <p class="footnote" id="storageInfo"></p>
-  </section>
-
-</main>
-
-<!-- ============ NAVIGARE JOS ============ -->
-<nav class="tabbar" id="tabbar" aria-label="Navigare principală">
-  <button data-tab="home" class="tab is-active" aria-current="page">
-    <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11l8-7 8 7"/><path d="M6 10v9a1 1 0 0 0 1 1h3v-6h4v6h3a1 1 0 0 0 1-1v-9"/></svg>
-    <span>Acasă</span>
-  </button>
-  <button data-tab="calendar" class="tab">
-    <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M8 3v4M16 3v4M3.5 10h17"/></svg>
-    <span>Calendar</span>
-  </button>
-  <button data-tab="history" class="tab">
-    <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>
-    <span>Istoric</span>
-  </button>
-  <button data-tab="profile" class="tab">
-    <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.5" r="3.7"/><path d="M4.5 20c.6-3.6 3.6-5.6 7.5-5.6s6.9 2 7.5 5.6"/></svg>
-    <span>Profil</span>
-  </button>
-</nav>
-
-<!-- ============ FEREASTRĂ: TUNS (adăugare / editare) ============ -->
-<div class="overlay" id="cutSheet" hidden>
-  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="cutSheetTitle">
-    <div class="grabber"></div>
-    <h3 class="sheet-title" id="cutSheetTitle">Tuns nou</h3>
-
-    <div class="chips" id="cutServiceChips"></div>
-
-    <label class="field">
-      <span class="field-label">Serviciu</span>
-      <input id="cutName" type="text" placeholder="Ex: Fade" autocomplete="off" autocapitalize="sentences">
-    </label>
-
-    <div class="two-col">
-      <label class="field">
-        <span class="field-label">Preț (lei)</span>
-        <input id="cutPrice" type="text" inputmode="decimal" placeholder="0" autocomplete="off">
-      </label>
-      <label class="field">
-        <span class="field-label">Tips (lei)</span>
-        <input id="cutTips" type="text" inputmode="decimal" placeholder="0" autocomplete="off">
-      </label>
-    </div>
-
-    <div class="chips tips-chips" id="cutTipChips">
-      <button class="chip" data-action="tip" data-val="0">Fără tips</button>
-      <button class="chip" data-action="tip" data-val="10">10</button>
-      <button class="chip" data-action="tip" data-val="20">20</button>
-      <button class="chip" data-action="tip" data-val="30">30</button>
-      <button class="chip" data-action="tip" data-val="50">50</button>
-    </div>
-
-    <div class="two-col">
-      <label class="field">
-        <span class="field-label">Data</span>
-        <input id="cutDate" type="date">
-      </label>
-      <label class="field">
-        <span class="field-label">Ora</span>
-        <input id="cutTime" type="time">
-      </label>
-    </div>
-
-    <div class="preview" id="cutPreview"></div>
-    <p class="form-error" id="cutError" hidden></p>
-
     <div class="sheet-actions">
-      <button class="btn btn-ghost" data-action="close-cut">Anulează</button>
-      <button class="btn btn-primary" data-action="save-cut">Salvează</button>
+      <button class="btn btn-primary btn-block" id="btnSaveCut">Salvează</button>
+      <button class="btn btn-ghost btn-block" id="btnDeleteCut" hidden>Șterge tunsul</button>
+      <button class="btn btn-text btn-block" id="btnCancelSheet">Anulează</button>
     </div>
-    <button class="btn btn-danger-text btn-block" id="cutDeleteBtn" data-action="delete-cut" hidden>Șterge tunsul</button>
   </div>
 </div>
 
-<!-- ============ FEREASTRĂ: SERVICIU (adăugare / editare) ============ -->
-<div class="overlay" id="serviceSheet" hidden>
-  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="svcSheetTitle">
-    <div class="grabber"></div>
-    <h3 class="sheet-title" id="svcSheetTitle">Serviciu nou</h3>
-
-    <label class="field">
-      <span class="field-label">Nume serviciu</span>
-      <input id="svcName" type="text" placeholder="Ex: Fade" autocomplete="off" autocapitalize="sentences">
-    </label>
-    <label class="field">
-      <span class="field-label">Preț implicit (lei)</span>
-      <input id="svcPrice" type="text" inputmode="decimal" placeholder="0" autocomplete="off">
-    </label>
-    <p class="form-error" id="svcError" hidden></p>
-
+<div id="serviceSheetOverlay" class="sheet-overlay" hidden>
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-row sheet-row-name">
+      <input type="text" id="svcName" class="sheet-name-input" placeholder="Nume serviciu">
+    </div>
+    <div class="sheet-row">
+      <label>Preț implicit (lei)</label>
+      <input type="number" inputmode="numeric" id="svcPrice" class="field-input">
+    </div>
     <div class="sheet-actions">
-      <button class="btn btn-ghost" data-action="close-service">Anulează</button>
-      <button class="btn btn-primary" data-action="save-service">Salvează</button>
+      <button class="btn btn-primary btn-block" id="btnSaveService">Salvează serviciul</button>
+      <button class="btn btn-ghost btn-block" id="btnDeleteService" hidden>Șterge serviciul</button>
+      <button class="btn btn-text btn-block" id="btnCancelServiceSheet">Anulează</button>
     </div>
   </div>
 </div>
 
-<!-- ============ FEREASTRĂ: ZI (calendar / istoric) ============ -->
-<div class="overlay" id="daySheet" hidden>
-  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="daySheetTitle">
-    <div class="grabber"></div>
-    <h3 class="sheet-title" id="daySheetTitle"></h3>
-    <div id="dayBody"></div>
-    <div class="sheet-actions">
-      <button class="btn btn-ghost" data-action="close-day">Închide</button>
-      <button class="btn btn-primary" data-action="add-cut-day">+ Adaugă tuns</button>
-    </div>
-  </div>
-</div>
-
-<!-- ============ DIALOG DE CONFIRMARE ============ -->
-<div class="overlay overlay-center" id="confirmDialog" hidden>
-  <div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle" aria-describedby="confirmText">
-    <h3 id="confirmTitle"></h3>
-    <p id="confirmText"></p>
-    <div class="dialog-actions">
-      <button class="btn btn-ghost" data-action="confirm-cancel" id="confirmCancel">Anulează</button>
-      <button class="btn btn-primary" data-action="confirm-ok" id="confirmOk">OK</button>
-    </div>
-  </div>
-</div>
-
-<!-- Mesaj scurt (toast) -->
-<div class="toast" id="toast" hidden></div>
-
-<noscript><p style="padding:24px;font-family:sans-serif">Aplicația are nevoie de JavaScript activat.</p></noscript>
+<div id="toast" class="toast" hidden></div>
 <script src="app.js"></script>
 </body>
 </html>
